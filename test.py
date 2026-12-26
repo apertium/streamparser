@@ -32,6 +32,13 @@ class Test(unittest.TestCase):
         self.assertEqual(lexical_unit.wordform, r'x\/y\^\$\<z\>å')
         self.assertEqual(lexical_unit.knownness, known)
 
+    def test_readings_after_escaped_backslashes(self):
+        for form in (r'ɛ\\', r'ɛ\\\\', r'ɛ\\\/x'):
+            with self.subTest(form=form):
+                unit = next(parse('^' + form + r'/a\/b<n>/c<v>$'))
+                self.assertEqual(unit.wordform, form)
+                self.assertEqual(unit.readings, [[SReading(r'a\/b', ['n'])], [SReading('c', ['v'])]])
+
     def test_parse_with_text(self):
         lexical_units_with_blanks = list(parse(self.s1, with_text=True))
         self.assertEqual(len(lexical_units_with_blanks), 1)
