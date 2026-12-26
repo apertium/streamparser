@@ -158,7 +158,17 @@ class LexicalUnit:
     def __init__(self, lexical_unit):  # type: (str) -> None
         self.lexical_unit = lexical_unit
 
-        cohort = re.split(r'(?<!\\)/', lexical_unit)
+        if r'\/' not in lexical_unit:
+            cohort = lexical_unit.split('/')
+        else:
+            # Consume escape pairs before deciding whether a slash starts a reading.
+            cohort = []
+            start = 0
+            for match in re.finditer(r'\\.|/', lexical_unit, re.DOTALL):
+                if match.group() == '/':
+                    cohort.append(lexical_unit[start:match.start()])
+                    start = match.end()
+            cohort.append(lexical_unit[start:])
 
         if ']]^' in cohort[0]:
             self.wordbound_blank, self.wordform = cohort[0].split(']]^', 1)
