@@ -8,7 +8,7 @@ Consumes input from a file (first argument) or stdin, parsing and pretty printin
 
 __all__ = [
     'Knownness', 'known', 'unknown', 'biunknown', 'genunknown', 'LexicalUnit', 'SReading',
-    'subreading_to_string', 'reading_to_string', 'mainpos', 'parse', 'parse_file',
+    'subreading_to_string', 'reading_to_string', 'mainpos', 'parse', 'parse_file', 'unescape',
 ]
 __author__ = 'Sushain K. Cherivirala, Kevin Brubeck Unhammer'
 __copyright__ = 'Copyright 2016--2018, Sushain K. Cherivirala, Kevin Brubeck Unhammer'
@@ -17,6 +17,7 @@ __license__ = 'GPLv3+'
 __status__ = 'Production'
 __version__ = '5.0.2'
 
+import copy
 import fileinput
 import functools
 import itertools
@@ -191,12 +192,35 @@ class LexicalUnit:
         return self.lexical_unit
 
 
+def unescape(unit):  # type: (LexicalUnit) -> LexicalUnit
+    """Return a copy with one level of escaping removed from the parsed fields.
+
+    The raw lexical_unit is preserved so str(result) still gives the original
+    stream representation. Apply this once to a freshly parsed unit.
+    """
+    def decode(text):  # type: (str) -> str
+        return re.sub(r'\\(.)', r'\1', text, flags=re.DOTALL)
+
+    def decode_subreading(sub):  # type: (SReading) -> SReading
+        baseform, tags = sub  # type: str, List[str]
+        return SReading(decode(baseform), [decode(tag) for tag in tags])
+
+    result = copy.copy(unit)
+    result.wordform = decode(unit.wordform)
+    result.wordbound_blank = decode(unit.wordbound_blank)
+    result.readings = [
+        [decode_subreading(sub) for sub in reading]
+        for reading in unit.readings
+    ]
+    return result
+
+
 @functools.singledispatch
-def parse(stream, with_text=False):  # type: (Iterator[str], bool) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
+def parse(stream, with_text=False):  # type: (Iterable[str], bool) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
     """Generates lexical units from a character stream.
 
     Args:
-        stream (Iterator[str]): A character stream containing lexical units, superblanks and other text.
+        stream (Iterable[str]): A character stream containing lexical units, superblanks and other text.
         with_text (Optional[bool]): A boolean defining whether to output preceding text with each lexical unit.
 
     Yields:
@@ -205,6 +229,7 @@ def parse(stream, with_text=False):  # type: (Iterator[str], bool) -> Iterator[U
         prior unit in a tuple. (if with_text is True)
     """
 
+    stream = iter(stream)
     buffer = ''
     text_buffer = ''
     in_lexical_unit = False
@@ -262,11 +287,11 @@ def parse(stream, with_text=False):  # type: (Iterator[str], bool) -> Iterator[U
 
 
 @parse.register(str)
-def _parse_str(str, **kwargs):  # type: (str, dict) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
+def _parse_str(str, **kwargs):  # type: (str, bool) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
     return parse(iter(str), **kwargs)
 
 
-def parse_file(f, **kwargs):  # type: (Iterable, dict) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
+def parse_file(f, **kwargs):  # type: (Iterable[str], bool) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
     """Generates lexical units from a file.
 
     Args:
