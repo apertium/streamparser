@@ -38,6 +38,21 @@ Installation through PyPi will also install the `streamparser` module.
     vino (<class 'streamparser.known'>) → [[SReading(baseform='vino', tags=['n', 'm', 'sg'])], [SReading(baseform='venir', tags=['vblex', 'ifi', 'p3', 'sg'])]]
     dímelo (<class 'streamparser.known'>) → [[SReading(baseform='decir', tags=['vblex', 'imp', 'p2', 'sg']), SReading(baseform='me', tags=['prn', 'enc', 'p1', 'mf', 'sg']), SReading(baseform='lo', tags=['prn', 'enc', 'p3', 'nt'])], [SReading(baseform='decir', tags=['vblex', 'imp', 'p2', 'sg']), SReading(baseform='me', tags=['prn', 'enc', 'p1', 'mf', 'sg']), SReading(baseform='lo', tags=['prn', 'enc', 'p3', 'm', 'sg'])]]
 
+#### Removing escapes
+
+Parsing preserves escapes. For display, call `unescape` once on a parsed
+unit to get a copy with unescaped wordform, wordbound blank, baseforms and
+tags. The original unit and the raw stream representation are preserved.
+
+```python
+>>> from streamparser import parse, unescape
+>>> unit = next(parse(r'^a\/b/a\/b<n>$'))
+>>> unescape(unit).wordform
+'a/b'
+>>> print(unescape(unit))
+a\/b/a\/b<n>
+```
+
 #### With file input
 
 ```python

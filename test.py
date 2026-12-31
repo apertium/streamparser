@@ -32,6 +32,27 @@ class Test(unittest.TestCase):
         self.assertEqual(lexical_unit.wordform, r'x\/y\^\$\<z\>å')
         self.assertEqual(lexical_unit.knownness, known)
 
+    def test_unescape(self):
+        original = next(parse(self.s1))
+        unit = streamparser.unescape(original)
+        self.assertEqual(unit.wordform, 'x/y^$<z>å')
+        self.assertEqual(unit.readings, [[SReading('A$^B', ['tag', 'tag2'])], [SReading('A/S', ['tag', '#1->2'])]])
+        self.assertEqual(str(unit), str(original))
+        self.assertEqual(original.wordform, r'x\/y\^\$\<z\>å')
+        unit.readings[0][0].tags.append('new')
+        self.assertEqual(original.readings[0][0].tags, ['tag', 'tag2'])
+
+    def test_unescape_subreadings(self):
+        unit = streamparser.unescape(next(parse(r'[[a\]b]]^a\\b/a\+b<n>+c<v>$')))
+        self.assertEqual(unit.wordbound_blank, '[[a]b]]')
+        self.assertEqual(unit.wordform, r'a\b')
+        self.assertEqual(unit.readings, [[SReading('a+b', ['n']), SReading('c', ['v'])]])
+        self.assertEqual(streamparser.unescape(next(parse(self.s2))).knownness, unknown)
+
+    def test_unescape_from_character_list(self):
+        unit = next(parse(list(r'^a\/b/a\/b<n>$')))
+        self.assertEqual(streamparser.unescape(unit).wordform, 'a/b')
+
     def test_parse_with_text(self):
         lexical_units_with_blanks = list(parse(self.s1, with_text=True))
         self.assertEqual(len(lexical_units_with_blanks), 1)
