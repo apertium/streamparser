@@ -78,6 +78,19 @@ class Test(unittest.TestCase):
             ],
         )
 
+    def test_parse_iterable(self):
+        unit = next(parse(list(r'^x\/y/x\/y<n><sg>$')))
+        self.assertEqual(unit.wordform, r'x\/y')
+        self.assertListEqual(unit.readings, [[SReading(baseform=r'x\/y', tags=['n', 'sg'])]])
+
+    def test_unterminated_tag(self):
+        unit = next(parse('^cats/cat<n><pl$'))
+        self.assertListEqual(unit.readings, [[SReading(baseform='cat', tags=['n', 'pl'])]])
+
+    def test_trailing_subreading_separator(self):
+        unit = next(parse('^cats/cat<n><pl>+$'))
+        self.assertListEqual(unit.readings, [[SReading(baseform='cat', tags=['n', 'pl'])]])
+
     def test_mainpos(self):
         lexical_units = list(parse(self.s4))
         self.assertEqual(len(lexical_units), 1)
