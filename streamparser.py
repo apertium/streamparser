@@ -192,11 +192,11 @@ class LexicalUnit:
 
 
 @functools.singledispatch
-def parse(stream, with_text=False):  # type: (Iterator[str], bool) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
+def parse(stream, with_text=False):  # type: (Iterable[str], bool) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
     """Generates lexical units from a character stream.
 
     Args:
-        stream (Iterator[str]): A character stream containing lexical units, superblanks and other text.
+        stream (Iterable[str]): A character stream containing lexical units, superblanks and other text.
         with_text (Optional[bool]): A boolean defining whether to output preceding text with each lexical unit.
 
     Yields:
@@ -210,6 +210,7 @@ def parse(stream, with_text=False):  # type: (Iterator[str], bool) -> Iterator[U
     in_lexical_unit = False
     in_superblank = False
 
+    stream = iter(stream)
     for char in stream:
         if in_superblank:
             if char == ']':
@@ -262,11 +263,11 @@ def parse(stream, with_text=False):  # type: (Iterator[str], bool) -> Iterator[U
 
 
 @parse.register(str)
-def _parse_str(str, **kwargs):  # type: (str, dict) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
+def _parse_str(str, **kwargs):  # type: (str, **bool) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
     return parse(iter(str), **kwargs)
 
 
-def parse_file(f, **kwargs):  # type: (Iterable, dict) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
+def parse_file(f, **kwargs):  # type: (Iterable[str], **bool) -> Iterator[Union[Tuple[str, LexicalUnit], LexicalUnit]]
     """Generates lexical units from a file.
 
     Args:
